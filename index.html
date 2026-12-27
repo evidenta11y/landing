@@ -41,6 +41,9 @@
   .nav-links a:hover { color: var(--text); }
   .nav-cta { background: var(--teal); color: var(--navy); font-family: var(--sans); font-weight: 500; font-size: 0.85rem; padding: 0.5rem 1.25rem; border-radius: 6px; border: none; cursor: pointer; white-space: nowrap; }
   .nav-cta:hover { background: var(--teal-dim); }
+  .nav-actions { display: flex; align-items: center; gap: 1rem; }
+  .nav-login { color: var(--text); font-size: 0.85rem; font-weight: 500; padding: 0.5rem 0.9rem; border: 0.5px solid var(--border); border-radius: 6px; white-space: nowrap; transition: border-color 0.2s, color 0.2s; }
+  .nav-login:hover { border-color: var(--teal); color: var(--teal); }
 
   .wrapper { width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 1.5rem; }
 
@@ -216,7 +219,10 @@
     <a href="#why-us">Why us</a>
     <a href="#faq">FAQ</a>
   </div>
-  <button class="nav-cta" onclick="openScanDialog()">Run free scan</button>
+  <div class="nav-actions">
+    <a class="nav-login" href="/app/login">Log in</a>
+    <button class="nav-cta" onclick="openScanDialog()">Run free scan</button>
+  </div>
 </nav>
 
 <div class="dialog-backdrop" id="scanDialog" role="dialog" aria-modal="true" aria-labelledby="scanDialogTitle" aria-hidden="true">
