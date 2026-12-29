@@ -239,16 +239,17 @@
 
     <form class="scan-form" id="scanForm">
       <label class="sr-only" for="scanUrl">Website URL</label>
-      <input id="scanUrl" name="scanUrl" type="url" placeholder="https://example.com" required>
+      <input id="scanUrl" name="scanUrl" type="text" inputmode="url" autocapitalize="off" autocomplete="url" spellcheck="false" placeholder="example.com" required>
       <button class="btn-primary" type="submit">Run</button>
     </form>
 
-    <div class="scan-progress" id="scanProgress" aria-live="polite">
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="scan-progress" id="scanProgress">
+      <div class="progress-track" id="progressTrack" role="progressbar" aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progressFill"></div></div>
       <div class="progress-label" id="progressLabel">Preparing scan...</div>
     </div>
 
-    <div class="scan-results" id="scanResults" aria-live="polite"></div>
+    <div class="sr-only" id="scanStatus" role="status" aria-live="polite"></div>
+    <div class="scan-results" id="scanResults"></div>
 
     <p class="scan-disclaimer"><strong>Important:</strong> this is an automated scan and only catches a portion of accessibility issues. A passing score does not guarantee your site is accessible or compliant. A full assessment requires a manual audit by an accessibility specialist.</p>
   </div>
@@ -371,8 +372,20 @@
   let latestScanResults = null;
   let progressTimer = null;
 
+  let dialogOpener = null;
+
+  function setBackgroundInert(inert) {
+    const dialog = document.getElementById('scanDialog');
+    Array.from(document.body.children).forEach(el => {
+      if (el === dialog || el.tagName === 'SCRIPT') return;
+      if (inert) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+    });
+  }
+
   function openScanDialog() {
     const dialog = document.getElementById('scanDialog');
+    dialogOpener = document.activeElement;
+    setBackgroundInert(true);
     dialog.classList.add('open');
     dialog.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -384,6 +397,9 @@
     dialog.classList.remove('open');
     dialog.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    setBackgroundInert(false);
+    if (dialogOpener && typeof dialogOpener.focus === 'function') dialogOpener.focus();
+    dialogOpener = null;
   }
 
   function normalizeUrl(value) {
@@ -392,13 +408,25 @@
     return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   }
 
+  let lastAnnounced = '';
+
+  function announce(message) {
+    if (message === lastAnnounced) return;
+    lastAnnounced = message;
+    document.getElementById('scanStatus').textContent = message;
+  }
+
   function setProgress(percent, label) {
     document.getElementById('progressFill').style.width = `${percent}%`;
+    document.getElementById('progressTrack').setAttribute('aria-valuenow', String(percent));
     document.getElementById('progressLabel').textContent = label;
+    // Announce stage changes only (not every tick), and drop the changing counts' noise.
+    announce(label.replace(/\s*\(\d+\/\d+\)/, ''));
   }
 
   function startProgress() {
     const progress = document.getElementById('scanProgress');
+    clearInterval(progressTimer);
     progress.classList.add('active');
     setProgress(8, 'Submitting scan...');
     let value = 8;
@@ -600,21 +628,27 @@
 
       ${pagesScanned > 0 ? renderEmailCapture(scannedUrl) : ''}
     `;
+
+    const emailForm = document.getElementById('emailCaptureForm');
+    if (emailForm) emailForm.addEventListener('submit', e => submitReportEmail(e, scannedUrl));
+
+    announce(pagesScanned > 0
+      ? `Scan complete. ${pagesScanned} pages scanned, average score ${avgScore ?? 'not available'}, ${totalViolations} violations.`
+      : 'Scan finished but no pages could be scanned.');
   }
 
   function renderError(message) {
     const resultsEl = document.getElementById('scanResults');
     resultsEl.classList.add('active');
-    resultsEl.innerHTML = `<div class="result-issue"><h3>Scan could not run</h3><p>${escapeHtml(message)}</p></div>`;
+    resultsEl.innerHTML = `<div class="result-issue" role="alert"><h3>Scan could not run</h3><p>${escapeHtml(message)}</p></div>`;
   }
 
   function renderEmailCapture(scannedUrl) {
-    const safeUrl = escapeHtml(scannedUrl).replace(/'/g, '&#39;');
     return `
       <div id="emailCaptureCard" style="margin-top:1.5rem;padding:1.25rem 1.5rem;background:rgba(0,212,160,0.06);border:0.5px solid rgba(0,212,160,0.22);border-radius:12px">
         <p style="color:#e8e9f0;font-size:0.95rem;font-weight:500;margin-bottom:0.3rem">Want your full site report?</p>
         <p style="color:#8b8fa8;font-size:0.82rem;margin-bottom:1rem">We'll scan up to 50 pages and email you a complete accessibility report — free.</p>
-        <form class="scan-form" id="emailCaptureForm" onsubmit="submitReportEmail(event, '${safeUrl}')" style="margin:0">
+        <form class="scan-form" id="emailCaptureForm" style="margin:0">
           <label class="sr-only" for="emailCaptureInput">Your email</label>
           <input id="emailCaptureInput" name="email" type="email" placeholder="your@email.com" required autocomplete="email">
           <button class="btn-primary" type="submit">Send my report</button>
@@ -647,9 +681,16 @@
       });
 
       if (!res.ok) {
-        const msg = res.status === 429
-          ? 'Only one report per email per day. Try again later or use a different address.'
-          : 'Something went wrong. Please try again.';
+        let msg = 'Something went wrong. Please try again.';
+        if (res.status === 429) {
+          const body = await res.json().catch(() => ({}));
+          const secs = Number(body.retry_after_seconds) || Number(res.headers.get('Retry-After')) || 0;
+          const wait = secs >= 3600 ? `about ${Math.ceil(secs / 3600)} hour${Math.ceil(secs / 3600) !== 1 ? 's' : ''}`
+            : secs > 0 ? `about ${Math.ceil(secs / 60)} minute${Math.ceil(secs / 60) !== 1 ? 's' : ''}` : 'a while';
+          msg = /email/i.test(body.message || '')
+            ? `A report was already sent to this email in the last 24 hours. Try again in ${wait}, or use a different address.`
+            : `Too many report requests from your network. Please try again in ${wait}.`;
+        }
         showEmailCaptureError(msg, submitBtn, prevLabel);
         return;
       }
@@ -742,8 +783,14 @@
     return String(value || '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
   }
 
+  let scanRunning = false;
+
   document.getElementById('scanForm').addEventListener('submit', async event => {
     event.preventDefault();
+    if (scanRunning) return;
+    scanRunning = true;
+    const runBtn = document.querySelector('#scanForm button[type="submit"]');
+    runBtn.disabled = true;
     const url = normalizeUrl(document.getElementById('scanUrl').value);
     document.getElementById('scanResults').classList.remove('active');
     startProgress();
@@ -755,6 +802,9 @@
     } catch (error) {
       stopProgress('Scan unavailable');
       renderError(error.message || 'Something went wrong while running the scan.');
+    } finally {
+      scanRunning = false;
+      runBtn.disabled = false;
     }
   });
 
