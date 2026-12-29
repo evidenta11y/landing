@@ -318,6 +318,44 @@
     font-size: 13px;
     color: #791F1F;
   }
+
+  /* ---- Charts (validated palette: blue #257de0; ordinal #1757ac -> #84b9f3 on white) ---- */
+  .viz { --viz-bar: #257de0; --viz-crit: #1757ac; --viz-serious: #84b9f3; --viz-track: #f0f2f8; }
+  .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 28px; }
+  .chart-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px 14px; }
+  .chart-card[hidden], .charts-grid[hidden] { display: none; }
+  .chart-title { font-size: 14px; font-weight: 600; margin: 0 0 2px; color: var(--ink); }
+  .chart-head { min-height: 74px; }
+  .chart-sub { font-size: 12px; color: var(--ink-3); margin: 0 0 14px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-3); margin: -6px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .bar-row { display: grid; grid-template-columns: minmax(80px, 150px) 1fr; align-items: center; gap: 12px; padding: 5px 0; }
+  .bar-label { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { position: relative; display: flex; align-items: center; gap: 8px; min-height: 18px; }
+  .bar-rail { position: relative; flex: 1; height: 14px; background: var(--viz-track); border-radius: 0 4px 4px 0; display: flex; }
+  .bar-seg { height: 100%; outline: none; cursor: default; transition: filter .12s; }
+  .bar-seg + .bar-seg { margin-left: 2px; }
+  .bar-seg:hover, .bar-seg:focus-visible { filter: brightness(0.9); }
+  .bar-seg:focus-visible { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink-2); }
+  .bar-seg:last-child { border-radius: 0 4px 4px 0; }
+  .bar-val { font-size: 12px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 28px; text-align: right; }
+  .bar-more { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; }
+  .viz-table-wrap { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .viz-table-wrap summary { font-size: 12px; color: var(--ink-3); cursor: pointer; }
+  .viz-table-wrap table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  .viz-table-wrap th, .viz-table-wrap td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .viz-table-wrap th { color: var(--ink-3); font-weight: 500; }
+  .spark { display: block; }
+  .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 28px; margin: 0 0 6px; }
+  .stat-top .stat-value { margin: 0; }
+  #viz-tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px; line-height: 1.4; max-width: 260px; opacity: 0; transition: opacity .08s; }
+  #viz-tip.on { opacity: 1; }
+  #viz-tip strong { display: block; font-size: 14px; font-variant-numeric: tabular-nums; }
+  #viz-tip span { color: #c7cde3; }
+  @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) { .bar-row { grid-template-columns: 1fr; gap: 3px; padding: 6px 0; } .chart-head { min-height: 0; } }
+  @media (forced-colors: active) { .bar-seg { border: 1px solid CanvasText; } }
 </style>
 </head>
 <body>
@@ -379,7 +417,7 @@
     </div>
     <div class="stat-card stat-skeleton" id="stat-avg-score">
       <p class="stat-label">Avg Score</p>
-      <p class="stat-value">—</p>
+      <div class="stat-top"><p class="stat-value">—</p><span id="score-spark"></span></div>
       <p class="stat-sub">Scored reports</p>
     </div>
     <div class="stat-card stat-skeleton" id="stat-sites">
@@ -393,6 +431,25 @@
       <p class="stat-sub">Reports added</p>
     </div>
   </div>
+
+  <div class="charts-grid viz" id="charts" hidden>
+    <section class="chart-card" id="chart-score" aria-labelledby="chart-score-title">
+      <div class="chart-head">
+        <h2 class="chart-title" id="chart-score-title">Latest score by site</h2>
+        <p class="chart-sub">Most recent completed report per site, lowest scores first.</p>
+      </div>
+      <div id="chart-score-body"></div>
+    </section>
+    <section class="chart-card" id="chart-issues" aria-labelledby="chart-issues-title">
+      <div class="chart-head">
+        <h2 class="chart-title" id="chart-issues-title">Critical and serious issues by site</h2>
+        <p class="chart-sub">From each site&rsquo;s latest report, same order as the scores.</p>
+        <div class="legend" aria-hidden="true"><span><i style="background:var(--viz-crit)"></i>Critical</span><span><i style="background:var(--viz-serious)"></i>Serious</span></div>
+      </div>
+      <div id="chart-issues-body"></div>
+    </section>
+  </div>
+  <div id="viz-tip" role="tooltip"></div>
 
   <div class="card">
     <div class="card-header">
@@ -490,6 +547,159 @@ function renderTable(reports, container) {
   </table>`;
 }
 
+
+// ---- Charts ----
+const SVGNS = 'http://www.w3.org/2000/svg';
+const tip = document.getElementById('viz-tip');
+
+function hostOf(u) {
+  try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return String(u || ''); }
+}
+
+function showTip(el, strong, sub, evt) {
+  tip.textContent = '';
+  const s = document.createElement('strong'); s.textContent = strong;
+  const p = document.createElement('span'); p.textContent = sub;
+  tip.append(s, p);
+  tip.classList.add('on');
+  const r = el.getBoundingClientRect();
+  const x = evt && evt.clientX != null && evt.type !== 'focus' ? evt.clientX : r.left + r.width / 2;
+  const y = evt && evt.clientY != null && evt.type !== 'focus' ? evt.clientY : r.top;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2)) + 'px';
+  tip.style.top = Math.max(8, y - h - 12) + 'px';
+}
+function hideTip() { tip.classList.remove('on'); }
+
+function attachTip(el, strong, sub) {
+  el.tabIndex = 0;
+  el.addEventListener('pointermove', e => showTip(el, strong, sub, e));
+  el.addEventListener('pointerleave', hideTip);
+  el.addEventListener('focus', e => showTip(el, strong, sub, e));
+  el.addEventListener('blur', hideTip);
+}
+
+function latestPerSite(reports) {
+  const map = new Map();
+  reports.forEach(r => {
+    if (r.status !== 'complete' || r.avg_score === null || r.avg_score === undefined) return;
+    const host = hostOf(r.url);
+    const date = r.completed_at || r.created_at;
+    const t = new Date(date).getTime() || 0;
+    const cur = map.get(host);
+    if (!cur || t > cur.t) {
+      map.set(host, {
+        host, t, date, score: r.avg_score,
+        critical: r.critical_count || 0, serious: r.serious_count || 0,
+        pages: r.pages_scanned ?? r.pages_total ?? null,
+      });
+    }
+  });
+  return [...map.values()].sort((a, b) => a.score - b.score || a.host.localeCompare(b.host));
+}
+
+function tableView(headers, rows) {
+  const d = document.createElement('details'); d.className = 'viz-table-wrap';
+  const sm = document.createElement('summary'); sm.textContent = 'View as table'; d.appendChild(sm);
+  const t = document.createElement('table');
+  const hr = t.createTHead().insertRow();
+  headers.forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+  const tb = t.createTBody();
+  rows.forEach(r => { const tr = tb.insertRow(); r.forEach(v => { tr.insertCell().textContent = v; }); });
+  d.appendChild(t);
+  return d;
+}
+
+function barRow(label) {
+  const row = document.createElement('div'); row.className = 'bar-row';
+  const l = document.createElement('span'); l.className = 'bar-label'; l.textContent = label; l.title = label;
+  const track = document.createElement('div'); track.className = 'bar-track';
+  const rail = document.createElement('div'); rail.className = 'bar-rail';
+  track.appendChild(rail);
+  row.append(l, track);
+  return { row, track, rail };
+}
+
+function renderCharts(reports) {
+  const MAX_ROWS = 8;
+  const sites = latestPerSite(reports);
+  const wrap = document.getElementById('charts');
+  if (!sites.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  const shown = sites.slice(0, MAX_ROWS);
+  const more = sites.length - shown.length;
+  const fmt = iso => fmtDate(iso);
+
+  // 1. Scores: one series, one hue, 0-100 baseline.
+  const sBody = document.getElementById('chart-score-body'); sBody.textContent = '';
+  shown.forEach(s => {
+    const { row, track, rail } = barRow(s.host);
+    const seg = document.createElement('div'); seg.className = 'bar-seg';
+    seg.style.width = Math.max(0, Math.min(100, s.score)) + '%';
+    seg.style.background = 'var(--viz-bar)';
+    seg.setAttribute('role', 'img');
+    seg.setAttribute('aria-label', `${s.host}: score ${s.score} out of 100`);
+    attachTip(seg, `Score ${s.score}`, `${s.host} · ${s.pages ? s.pages + ' pages · ' : ''}${fmt(s.date)}`);
+    rail.appendChild(seg);
+    const v = document.createElement('span'); v.className = 'bar-val'; v.textContent = s.score;
+    track.appendChild(v);
+    sBody.appendChild(row);
+  });
+  if (more > 0) { const m = document.createElement('p'); m.className = 'bar-more'; m.textContent = `Showing the ${shown.length} lowest of ${sites.length} sites.`; sBody.appendChild(m); }
+  sBody.appendChild(tableView(['Site', 'Score', 'Pages', 'Date'], sites.map(s => [s.host, s.score, s.pages ?? '—', fmt(s.date)])));
+
+  // 2. Critical + serious: ordinal two-step ramp, stacked, shared scale.
+  const iBody = document.getElementById('chart-issues-body'); iBody.textContent = '';
+  const maxTotal = Math.max(1, ...shown.map(s => s.critical + s.serious));
+  shown.forEach(s => {
+    const { row, track, rail } = barRow(s.host);
+    const total = s.critical + s.serious;
+    rail.style.background = 'transparent';
+    [['Critical', s.critical, 'var(--viz-crit)'], ['Serious', s.serious, 'var(--viz-serious)']].forEach(([name, n, color]) => {
+      if (!n) return;
+      const seg = document.createElement('div'); seg.className = 'bar-seg';
+      seg.style.width = (n / maxTotal * 100) + '%'; seg.style.background = color;
+      seg.setAttribute('role', 'img');
+      seg.setAttribute('aria-label', `${s.host}: ${n} ${name.toLowerCase()} issues`);
+      attachTip(seg, `${n} ${name.toLowerCase()}`, `${s.host} · ${s.critical} critical, ${s.serious} serious`);
+      rail.appendChild(seg);
+    });
+    const v = document.createElement('span'); v.className = 'bar-val'; v.textContent = total;
+    track.appendChild(v);
+    iBody.appendChild(row);
+  });
+  if (more > 0) { const m = document.createElement('p'); m.className = 'bar-more'; m.textContent = `Showing the same ${shown.length} sites.`; iBody.appendChild(m); }
+  iBody.appendChild(tableView(['Site', 'Critical', 'Serious'], sites.map(s => [s.host, s.critical, s.serious])));
+}
+
+function renderSparkline(reports) {
+  const el = document.getElementById('score-spark');
+  const pts = reports
+    .filter(r => r.avg_score !== null && r.avg_score !== undefined)
+    .map(r => ({ t: new Date(r.completed_at || r.created_at).getTime() || 0, v: r.avg_score }))
+    .sort((a, b) => a.t - b.t).slice(-12);
+  el.textContent = '';
+  if (pts.length < 2) return;
+  const W = 88, H = 28, pad = 4;
+  const min = Math.min(...pts.map(p => p.v)), max = Math.max(...pts.map(p => p.v));
+  const span = Math.max(1, max - min);
+  const xy = pts.map((p, i) => [pad + i * (W - 2 * pad) / (pts.length - 1), H - pad - (p.v - min) / span * (H - 2 * pad)]);
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'spark'); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `Score trend over the last ${pts.length} reports: ${pts.map(p => p.v).join(', ')}`);
+  const line = document.createElementNS(SVGNS, 'polyline');
+  line.setAttribute('points', xy.map(p => p.join(',')).join(' '));
+  line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#9ca3af');
+  line.setAttribute('stroke-width', '2'); line.setAttribute('stroke-linecap', 'round'); line.setAttribute('stroke-linejoin', 'round');
+  const last = xy[xy.length - 1];
+  const dot = document.createElementNS(SVGNS, 'circle');
+  dot.setAttribute('cx', last[0]); dot.setAttribute('cy', last[1]); dot.setAttribute('r', 4);
+  dot.setAttribute('fill', '#257de0'); dot.setAttribute('stroke', '#ffffff'); dot.setAttribute('stroke-width', '2');
+  svg.append(line, dot);
+  el.appendChild(svg);
+}
+
 async function loadDashboard() {
   const session = localStorage.getItem('e11y_session');
   const headers = { 'Authorization': `Bearer ${session}` };
@@ -542,6 +752,9 @@ async function loadDashboard() {
     setStatCard('stat-avg-score', avgScore !== null ? avgScore : '—');
     setStatCard('stat-sites', sites || '0');
     setStatCard('stat-month', thisMonth || '0');
+
+    renderCharts(reports);
+    renderSparkline(reports);
 
     const recent = reports.slice(0, 5);
     renderTable(recent, document.getElementById('recent-reports-container'));
