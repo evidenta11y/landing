@@ -9,18 +9,20 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
 :root {
-  --bg: #f0f2f8;
-  --surface: #ffffff;
-  --surface-2: #f0f2f8;
-  --surface-3: #e4e8f0;
-  --ink: #0a0f2e;
-  --ink-2: #2d3561;
-  --ink-3: #5c6589;
-  --ink-4: #9ca3af;
-  --line: #e2e8f0;
-  --line-strong: #cbd5e1;
+  --bg: #0a0f2e;
+  --surface: #141b3d;
+  --surface-2: #1b2350;
+  --surface-3: #242d62;
+  --ink: #e8e9f0;
+  --ink-2: #c9cce0;
+  --ink-3: #8b8fa8;
+  --ink-4: #8186a1;
+  --line: rgba(255,255,255,0.08);
+  --line-strong: rgba(255,255,255,0.16);
   --accent: #00d4a0;
   --accent-dark: #00b386;
+    --on-accent: #0a0f2e;
+    color-scheme: dark;
   --font-display: 'Inter Tight', -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
@@ -43,7 +45,7 @@ body {
   background: var(--surface);
   border-radius: 12px;
   padding: 40px;
-  box-shadow: 0 4px 24px rgba(0,0,0,.08);
+  box-shadow: 0 4px 24px rgba(0,0,0,.4);
   width: 100%;
   max-width: 380px;
 }
@@ -109,7 +111,7 @@ body {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  color: var(--ink);
+  color: var(--on-accent);
   transition: background 0.15s;
   margin-top: 4px;
 }
@@ -124,8 +126,8 @@ body {
   display: none;
   margin-top: 12px;
   font-size: 13px;
-  color: #791F1F;
-  background: #FCEBEB;
+  color: #f08c8b;
+  background: rgba(226,75,74,0.14);
   border-radius: 6px;
   padding: 8px 12px;
 }

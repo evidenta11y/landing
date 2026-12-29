@@ -9,22 +9,24 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
 :root {
-  --bg: #f0f2f8;
-  --surface: #ffffff;
-  --surface-2: #f0f2f8;
-  --surface-3: #e4e8f0;
-  --ink: #0a0f2e;
-  --ink-2: #2d3561;
-  --ink-3: #5c6589;
-  --ink-4: #9ca3af;
-  --line: #e2e8f0;
-  --line-strong: #cbd5e1;
+  --bg: #0a0f2e;
+  --surface: #141b3d;
+  --surface-2: #1b2350;
+  --surface-3: #242d62;
+  --ink: #e8e9f0;
+  --ink-2: #c9cce0;
+  --ink-3: #8b8fa8;
+  --ink-4: #8186a1;
+  --line: rgba(255,255,255,0.08);
+  --line-strong: rgba(255,255,255,0.16);
   --accent: #00d4a0;
   --accent-dark: #00b386;
+    --on-accent: #0a0f2e;
+    color-scheme: dark;
   --font-display: 'Inter Tight', -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --moderate-bg: #E6F1FB;
-  --moderate-fg: #0C447C;
+  --moderate-bg: rgba(133,183,235,0.16);
+  --moderate-fg: #85b7eb;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; }
@@ -118,8 +120,8 @@ body {
   color: var(--ink-4);
 }
 .nav-item.nav-logout:hover {
-  color: #791F1F;
-  background: #FCEBEB;
+  color: #f08c8b;
+  background: rgba(226,75,74,0.14);
 }
 .sidebar-footer {
   padding: 14px 10px;
@@ -305,9 +307,9 @@ body {
   font-size: 12px;
   font-weight: 600;
 }
-.score-high { background: #e5f0dd; color: #2D6B2D; }
-.score-mid  { background: #FAEEDA; color: #6B3A05; }
-.score-low  { background: #FCEBEB; color: #791F1F; }
+.score-high { background: rgba(0,212,160,0.14); color: #00d4a0; }
+.score-mid  { background: rgba(239,159,39,0.16); color: #f0bf6b; }
+.score-low  { background: rgba(226,75,74,0.14); color: #f08c8b; }
 .score-none { background: var(--surface-3); color: var(--ink-4); }
 
 .status-chip {
@@ -318,10 +320,10 @@ body {
   font-size: 11px;
   font-weight: 500;
 }
-.status-complete  { background: #e5f0dd; color: #2D6B2D; }
+.status-complete  { background: rgba(0,212,160,0.14); color: #00d4a0; }
 .status-queued    { background: var(--surface-3); color: var(--ink-3); }
-.status-scanning  { background: #E6F1FB; color: #0C447C; }
-.status-failed    { background: #FCEBEB; color: #791F1F; }
+.status-scanning  { background: rgba(133,183,235,0.16); color: #85b7eb; }
+.status-failed    { background: rgba(226,75,74,0.14); color: #f08c8b; }
 
 .open-btn {
   display: inline-flex;
@@ -375,7 +377,7 @@ body {
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  box-shadow: 0 4px 16px rgba(0,0,0,.45);
   z-index: 200;
   min-width: 150px;
   padding: 4px 0;
@@ -395,13 +397,13 @@ body {
 }
 .kebab-menu button:hover { background: var(--surface-2); color: var(--ink); }
 .kebab-menu hr { border: none; border-top: 1px solid var(--line); margin: 4px 0; }
-.kebab-delete { color: #791F1F !important; }
-.kebab-delete:hover { background: #FCEBEB !important; }
+.kebab-delete { color: #f08c8b !important; }
+.kebab-delete:hover { background: rgba(226,75,74,0.14) !important; }
 
 .rename-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,.4);
+  background: rgba(0,0,0,.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -410,7 +412,7 @@ body {
 .rename-dialog {
   background: var(--surface);
   border-radius: 10px;
-  box-shadow: 0 8px 32px rgba(0,0,0,.18);
+  box-shadow: 0 8px 32px rgba(0,0,0,.5);
   width: 360px;
   padding: 24px;
 }
@@ -457,7 +459,7 @@ body {
   font: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: var(--ink);
+  color: var(--on-accent);
   cursor: pointer;
 }
 .btn-primary-sm:hover { background: var(--accent-dark); }
