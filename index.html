@@ -409,6 +409,7 @@
   }
 
   let lastAnnounced = '';
+  let slowNotice = false;
 
   function announce(message) {
     if (message === lastAnnounced) return;
@@ -419,6 +420,7 @@
   function setProgress(percent, label) {
     document.getElementById('progressFill').style.width = `${percent}%`;
     document.getElementById('progressTrack').setAttribute('aria-valuenow', String(percent));
+    if (slowNotice) label += ' Taking longer than usual, hang tight.';
     document.getElementById('progressLabel').textContent = label;
     // Announce stage changes only (not every tick), and drop the changing counts' noise.
     announce(label.replace(/\s*\(\d+\/\d+\)/, ''));
@@ -427,6 +429,7 @@
   function startProgress() {
     const progress = document.getElementById('scanProgress');
     clearInterval(progressTimer);
+    slowNotice = false;
     progress.classList.add('active');
     setProgress(8, 'Submitting scan...');
     let value = 8;
@@ -619,33 +622,36 @@
       </div>
       <p class="dialog-sub" style="margin-bottom:1rem">Scanned: <strong style="color:#e8e9f0">${escapeHtml(scannedUrl)}</strong></p>
 
+      ${pagesScanned > 0 ? renderEmailCapture(scannedUrl) : ''}
+
       ${pages.length === 0 ? `
         <div class="result-issue">
           <h3>No pages scanned.</h3>
           <p>The crawler did not return any pages. The site may be blocking automated access.</p>
         </div>
       ` : pages.map(renderPageSection).join('')}
-
-      ${pagesScanned > 0 ? renderEmailCapture(scannedUrl) : ''}
     `;
 
     const emailForm = document.getElementById('emailCaptureForm');
     if (emailForm) emailForm.addEventListener('submit', e => submitReportEmail(e, scannedUrl));
 
     announce(pagesScanned > 0
-      ? `Scan complete. ${pagesScanned} pages scanned, average score ${avgScore ?? 'not available'}, ${totalViolations} violations.`
+      ? `Scan complete. ${pagesScanned} page${pagesScanned !== 1 ? 's' : ''} scanned, average score ${avgScore ?? 'not available'}, ${totalViolations} violation${totalViolations !== 1 ? 's' : ''}.`
       : 'Scan finished but no pages could be scanned.');
   }
 
   function renderError(message) {
     const resultsEl = document.getElementById('scanResults');
     resultsEl.classList.add('active');
-    resultsEl.innerHTML = `<div class="result-issue" role="alert"><h3>Scan could not run</h3><p>${escapeHtml(message)}</p></div>`;
+    resultsEl.innerHTML = `<div class="result-issue" role="alert"><h3>Scan could not run</h3><p>${escapeHtml(message)}</p><button type="button" class="btn-primary" id="retryScan" style="margin-top:0.75rem">Try again</button></div>`;
+    document.getElementById('retryScan').addEventListener('click', () => {
+      document.getElementById('scanForm').requestSubmit();
+    });
   }
 
   function renderEmailCapture(scannedUrl) {
     return `
-      <div id="emailCaptureCard" style="margin-top:1.5rem;padding:1.25rem 1.5rem;background:rgba(0,212,160,0.06);border:0.5px solid rgba(0,212,160,0.22);border-radius:12px">
+      <div id="emailCaptureCard" style="margin:0 0 1.5rem;padding:1.25rem 1.5rem;background:rgba(0,212,160,0.06);border:0.5px solid rgba(0,212,160,0.22);border-radius:12px">
         <p style="color:#e8e9f0;font-size:0.95rem;font-weight:500;margin-bottom:0.3rem">Want your full site report?</p>
         <p style="color:#8b8fa8;font-size:0.82rem;margin-bottom:1rem">We'll scan up to 50 pages and email you a complete accessibility report — free.</p>
         <form class="scan-form" id="emailCaptureForm" style="margin:0">
@@ -697,7 +703,7 @@
 
       card.innerHTML = `
         <p style="color:#00d4a0;font-size:1rem;font-weight:500;margin-bottom:0.3rem">✓ Report on its way!</p>
-        <p style="color:#e8e9f0;font-size:0.85rem;margin-bottom:0.3rem">Check your inbox in the next few minutes.</p>
+        <p style="color:#e8e9f0;font-size:0.85rem;margin-bottom:0.3rem">Check your inbox in the next few minutes. It comes from reports@evidenta11y.com, so if you don't see it, check spam or Promotions.</p>
         <p style="color:#8b8fa8;font-size:0.82rem;margin:0">We'll include a full breakdown of every page on your site.</p>
       `;
     } catch {
@@ -752,16 +758,26 @@
     const { id: siteScanId } = await submitRes.json();
 
     // Step 2: Poll site_scan status (~3 minutes for 3 pages)
+    let pollFailures = 0;
     const maxAttempts = 90;
     const pollInterval = 2000;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       await new Promise(r => setTimeout(r, pollInterval));
 
-      const statusRes = await fetch(`${API_BASE}/v1/scans/public/${siteScanId}`);
-      if (!statusRes.ok) continue;
+      if (!slowNotice && attempt * pollInterval >= 45000) slowNotice = true;
 
-      const scan = await statusRes.json();
+      let scan;
+      try {
+        const statusRes = await fetch(`${API_BASE}/v1/scans/public/${siteScanId}`);
+        if (!statusRes.ok) throw new Error('status ' + statusRes.status);
+        scan = await statusRes.json();
+        pollFailures = 0;
+      } catch {
+        // Tolerate brief blips; give up after 5 failed polls in a row.
+        if (++pollFailures >= 5) throw new Error('We lost contact with the scan service. Please try again.');
+        continue;
+      }
       updatePollProgress(scan);
 
       if (scan.status === 'failed') {
