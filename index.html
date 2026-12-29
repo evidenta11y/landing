@@ -801,7 +801,10 @@
       renderResults(results, url);
     } catch (error) {
       stopProgress('Scan unavailable');
-      renderError(error.message || 'Something went wrong while running the scan.');
+      const networkFailure = error instanceof TypeError;
+      renderError(networkFailure
+        ? "We couldn't reach the scan service. Check your connection and try again."
+        : (error.message || 'Something went wrong while running the scan.'));
     } finally {
       scanRunning = false;
       runBtn.disabled = false;
