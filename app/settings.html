@@ -521,6 +521,12 @@ body {
 .avatar-preview { width:72px; height:72px; border-radius:50%; background:var(--accent); color:var(--on-accent); display:flex; align-items:center; justify-content:center; font-weight:600; font-size:24px; overflow:hidden; flex:none; border:1px solid var(--line-strong); }
 .avatar-preview img { width:100%; height:100%; object-fit:cover; display:block; }
 .avatar-actions { display:flex; gap:8px; flex-wrap:wrap; }
+
+.field .field-label { display:block; font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-4); margin-bottom:8px; }
+.plan-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.plan-badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--surface-3); color:var(--ink); border:1px solid var(--line-strong); }
+.plan-badge.pro { background:rgba(0,212,160,.14); color:var(--accent); border-color:rgba(0,212,160,.4); }
+.plan-desc { font-size:13px; color:var(--ink-2); }
 </style>
 </head>
 <body>
@@ -598,9 +604,13 @@ body {
       <input id="email" type="email" readonly aria-describedby="email-hint" />
       <p class="hint" id="email-hint">Your email is your login and can't be changed here yet.</p>
     </div>
-    <div class="field">
-      <label for="plan">Plan</label>
-      <input id="plan" readonly />
+    <div class="field" aria-labelledby="plan-label">
+      <span class="field-label" id="plan-label">Plan</span>
+      <div class="plan-row">
+        <span class="plan-badge" id="plan-name">Free</span>
+        <span class="plan-desc" id="plan-desc"></span>
+      </div>
+      <p class="hint" id="plan-note"></p>
     </div>
     <div class="err" id="err" role="alert"></div>
     <div class="form-actions">
@@ -679,7 +689,13 @@ function fill(u) {
   currentUser = u; renderAvatar(u);
   $('name').value = u.name || '';
   $('email').value = u.email || '';
-  $('plan').value = u.tier ? u.tier.charAt(0).toUpperCase() + u.tier.slice(1) : '';
+  const pro = u.tier === 'pro';
+  $('plan-name').textContent = pro ? 'Pro' : 'Free';
+  $('plan-name').classList.toggle('pro', pro);
+  $('plan-desc').textContent = pro
+    ? 'Everything in Free, plus Claude-powered audits.'
+    : 'Scans and reports, the dashboard, and API keys.';
+  $('plan-note').textContent = pro ? '' : 'Paid plans are coming soon.';
 }
 try { const c = JSON.parse(localStorage.getItem('e11y_user')); if (c) fill(c); } catch (e) {}
 call('/v1/auth/me').then(fill).catch((e) => { $('err').textContent = e.message; });
