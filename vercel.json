@@ -3,6 +3,8 @@
     { "source": "/reports/:token", "destination": "/reports/index.html" },
     { "source": "/app/reports",    "destination": "/app/reports.html"   },
     { "source": "/app/login",      "destination": "/app/login.html"     },
+    { "source": "/app/settings",   "destination": "/app/settings.html"  },
+    { "source": "/app/keys",       "destination": "/app/keys.html"      },
     { "source": "/app",            "destination": "/app/index.html"     }
   ]
 }
