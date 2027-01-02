@@ -52,7 +52,7 @@
     panel.appendChild(el); return el;
   }
   item('Settings', '/app/settings', '<circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>');
-  item('API keys', '/app/keys', '<circle cx="5.5" cy="10.5" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 8l6-6M11 5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>');
+  item('API keys', '/app/settings#api-keys', '<circle cx="5.5" cy="10.5" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 8l6-6M11 5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>');
   var sep = document.createElement('div'); sep.className = 'menu-sep'; sep.setAttribute('role', 'separator'); panel.appendChild(sep);
   item('Sign out', null, '<path d="M10 8H3M6 5l-3 3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 3h4a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>', function () {
     try { localStorage.removeItem('e11y_session'); localStorage.removeItem('e11y_user'); } catch (e) {}

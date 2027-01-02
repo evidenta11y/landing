@@ -554,9 +554,12 @@ body {
 </aside>
 <main class="main">
   <nav class="settings-tabs" aria-label="Settings">
-    <a href="/app/settings" aria-current="page">Profile</a>
-    <a href="/app/keys">API keys</a>
+    <a href="#profile" id="tab-profile">Profile</a>
+    <a href="#api-keys" id="tab-keys">API keys</a>
   </nav>
+  <div class="sr-only" role="status" aria-live="polite" id="live"></div>
+
+  <section id="panel-profile" aria-labelledby="tab-profile">
   <div class="page-header">
     <div class="page-header-left">
       <h1>Settings</h1>
@@ -585,6 +588,41 @@ body {
       <span class="ok" id="ok" role="status" aria-live="polite"></span>
     </div>
   </form>
+  </section>
+
+  <section id="panel-keys" aria-labelledby="tab-keys" hidden>
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1>API keys</h1>
+      <p class="page-header-sub">Keys let tools like the Evidenta11y MCP server scan pages on your account</p>
+    </div>
+  </div>
+  <div id="new-key" class="new-key" hidden>
+    <h2>Your new key</h2>
+    <p>Copy it now. It is shown only once and can't be recovered. If you lose it, revoke it and create another.</p>
+    <div class="key-box">
+      <code id="new-key-value"></code>
+      <button class="btn" id="copy-btn" type="button">Copy</button>
+    </div>
+    <div class="mcp-box">
+      <p style="margin:0">Use it with Claude Code:</p>
+      <pre id="mcp-cmd"></pre>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <form class="keys-form" id="create-form">
+      <div>
+        <label for="key-label">Label</label>
+        <input id="key-label" maxlength="100" placeholder="e.g. Claude Code on my laptop" autocomplete="off" required />
+      </div>
+      <button class="btn btn-primary" id="create-btn" type="submit">Create key</button>
+    </form>
+    <div class="err" id="keys-err" role="alert"></div>
+    <div id="keys-container"></div>
+  </div>
+  <p class="keys-help">Treat keys like passwords. Revoke any key you no longer use or that you think has leaked. You can have up to 10.</p>
+  </section>
 </main>
 
 <script>
@@ -599,6 +637,7 @@ async function call(path, opts) {
   try { res = await fetch(API + path, Object.assign({ headers }, opts)); }
   catch (e) { throw new Error("Couldn't reach the server. Check your connection and try again."); }
   if (res.status === 401) { localStorage.removeItem('e11y_session'); window.location.replace('/app/login'); throw new Error('Session expired.'); }
+  if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
   return data;
@@ -627,6 +666,82 @@ $('profile-form').addEventListener('submit', async (ev) => {
   } catch (e) { $('err').textContent = e.message; }
   btn.disabled = false;
 });
+
+// ---- tabs
+function showTab() {
+  const keys = location.hash === '#api-keys';
+  $('panel-profile').hidden = keys; $('panel-keys').hidden = !keys;
+  const on = keys ? $('tab-keys') : $('tab-profile'), off = keys ? $('tab-profile') : $('tab-keys');
+  on.setAttribute('aria-current', 'page'); off.removeAttribute('aria-current');
+  document.title = (keys ? 'API keys' : 'Settings') + ' — evidenta11y';
+  if (keys && !keysLoaded) { keysLoaded = true; loadKeys(); }
+}
+let keysLoaded = false;
+window.addEventListener('hashchange', showTab);
+
+// ---- API keys
+function say(msg) { $('live').textContent = ''; setTimeout(() => { $('live').textContent = msg; }, 50); }
+function showKeysError(msg) { $('keys-err').textContent = msg || ''; }
+function fmt(d) { return d ? new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Never'; }
+async function loadKeys() {
+  const box = $('keys-container');
+  try {
+    const { data } = await call('/v1/api-keys');
+    box.textContent = '';
+    if (!data.length) {
+      const d = document.createElement('div'); d.className = 'empty-state';
+      d.innerHTML = '<p class="empty-state-title">No API keys yet</p><p class="empty-state-body">Create one above to use the MCP server.</p>';
+      box.appendChild(d); return;
+    }
+    const table = document.createElement('table'); table.className = 'reports-table';
+    table.innerHTML = '<thead><tr><th scope="col">Label</th><th scope="col">Created</th><th scope="col">Last used</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>';
+    const tb = document.createElement('tbody');
+    for (const k of data) {
+      const tr = document.createElement('tr');
+      for (const v of [k.label, fmt(k.created_at), fmt(k.last_used_at)]) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }
+      const td = document.createElement('td'); td.style.textAlign = 'right';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-danger'; b.textContent = 'Revoke';
+      b.setAttribute('aria-label', 'Revoke key ' + k.label);
+      b.addEventListener('click', () => revoke(k, b));
+      td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
+    }
+    table.appendChild(tb); box.appendChild(table);
+  } catch (e) { box.textContent = ''; showKeysError(e.message); }
+}
+
+async function revoke(k, btn) {
+  if (!confirm('Revoke "' + k.label + '"? Anything using this key will stop working immediately.')) return;
+  btn.disabled = true;
+  try { await call('/v1/api-keys/' + k.id, { method: 'DELETE' }); showKeysError(''); say('Key revoked'); }
+  catch (e) { showKeysError(e.message); }
+  loadKeys();
+}
+
+$('create-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const label = $('key-label').value.trim();
+  if (!label) return;
+  const btn = $('create-btn'); btn.disabled = true; showKeysError('');
+  try {
+    const r = await call('/v1/api-keys', { method: 'POST', body: JSON.stringify({ label }) });
+    $('new-key-value').textContent = r.key;
+    $('mcp-cmd').textContent = 'claude mcp add evidenta11y -e EVIDENTA11Y_API_KEY=' + r.key + ' -- node /absolute/path/to/evidenta11y/services/mcp/dist/index.js';
+    $('new-key').hidden = false; $('copy-btn').textContent = 'Copy';
+    $('key-label').value = '';
+    say('Key created. Copy it now; it will not be shown again.');
+    $('new-key').scrollIntoView({ block: 'nearest' });
+    loadKeys();
+  } catch (e) { showKeysError(e.message); }
+  btn.disabled = false;
+});
+
+$('copy-btn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('new-key-value').textContent); $('copy-btn').textContent = 'Copied'; say('Copied'); }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('new-key-value')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copy-btn').textContent = 'Press Ctrl/Cmd+C'; }
+});
+
+
+showTab();
 </script>
 <script src="/app/menu.js"></script>
 </body>
