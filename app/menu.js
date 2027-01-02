@@ -9,6 +9,8 @@
   var css = '\
 .user-menu{position:fixed;top:14px;right:20px;z-index:50}\
 .avatar-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-strong,rgba(255,255,255,.16));background:var(--accent,#00d4a0);color:var(--on-accent,#0a0f2e);font:600 13px var(--font-display,Inter Tight,sans-serif);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}\
+.avatar-btn{overflow:hidden}\
+.avatar-btn img{width:100%;height:100%;object-fit:cover;display:block}\
 .avatar-btn:hover{box-shadow:0 0 0 3px rgba(0,212,160,.25)}\
 .avatar-btn:focus-visible,.menu-item:focus-visible{outline:2px solid var(--accent,#00d4a0);outline-offset:2px}\
 .menu-panel{position:absolute;right:0;top:42px;min-width:230px;background:var(--surface,#141b3d);border:1px solid var(--line-strong,rgba(255,255,255,.16));border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:6px;display:none}\
@@ -59,7 +61,10 @@
   });
 
   function render(u) {
-    btn.textContent = initials(u);
+    btn.textContent = '';
+    if (u && u.avatar && /^data:image\/(png|jpeg|webp);base64,/.test(u.avatar)) {
+      var img = document.createElement('img'); img.src = u.avatar; img.alt = ''; btn.appendChild(img);
+    } else { btn.textContent = initials(u); }
     hName.textContent = (u && u.name) || 'Your account';
     hEmail.textContent = (u && u.email) || '';
   }
