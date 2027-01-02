@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>API keys — evidenta11y</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #0a0f2e;
+  --surface: #141b3d;
+  --surface-2: #1b2350;
+  --surface-3: #242d62;
+  --ink: #e8e9f0;
+  --ink-2: #c9cce0;
+  --ink-3: #8b8fa8;
+  --ink-4: #8186a1;
+  --line: rgba(255,255,255,0.08);
+  --line-strong: rgba(255,255,255,0.16);
+  --accent: #00d4a0;
+  --accent-dark: #00b386;
+    --on-accent: #0a0f2e;
+    color-scheme: dark;
+  --font-display: 'Inter Tight', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --moderate-bg: rgba(133,183,235,0.16);
+  --moderate-fg: #85b7eb;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-feature-settings: "ss01", "cv11";
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  overflow-y: auto;
+}
+.sidebar-brand {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.sidebar-brand-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  display: block;
+}
+.sidebar-brand-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  display: block;
+  margin-top: 2px;
+}
+.sidebar-nav {
+  flex: 1;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-decoration: none;
+  transition: background 0.1s, color 0.1s;
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  font-family: var(--font-display);
+}
+.nav-item:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.nav-item.active {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.nav-item svg {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+.nav-item.active svg {
+  opacity: 1;
+}
+.nav-item.nav-logout {
+  color: var(--ink-4);
+}
+.nav-item.nav-logout:hover {
+  color: #f08c8b;
+  background: rgba(226,75,74,0.14);
+}
+.sidebar-footer {
+  padding: 14px 10px;
+  border-top: 1px solid var(--line);
+}
+
+.main {
+  margin-left: 220px;
+  flex: 1;
+  padding: 36px 40px 64px;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.page-header-left h1 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+  color: var(--ink);
+}
+.page-header-sub {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin: 0;
+}
+.page-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#search {
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-family: var(--font-display);
+  color: var(--ink);
+  background: var(--surface);
+  outline: none;
+  width: 260px;
+  transition: border-color 0.15s;
+}
+#search::placeholder {
+  color: var(--ink-4);
+}
+#search:focus {
+  border-color: var(--accent);
+}
+#refresh-btn {
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: border-color 0.1s, color 0.1s, background 0.1s;
+  white-space: nowrap;
+}
+#refresh-btn:hover {
+  border-color: var(--ink-4);
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.reports-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.reports-table th {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-4);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.reports-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.reports-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.group-row {
+  cursor: pointer;
+  background: var(--surface);
+}
+.group-row:hover {
+  background: var(--surface-2);
+}
+.group-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-4);
+  transition: transform 0.15s;
+  flex-shrink: 0;
+  display: block;
+}
+.group-row.is-open .group-chevron {
+  transform: rotate(90deg);
+}
+.group-domain {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.group-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-4);
+  margin-top: 2px;
+}
+
+.sub-row td {
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.sub-row .url-cell {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  max-width: 280px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  margin-top: 2px;
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.type-scan {
+  background: var(--moderate-bg);
+  color: var(--moderate-fg);
+}
+.type-manual {
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+
+.score-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 24px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.score-high { background: rgba(0,212,160,0.14); color: #00d4a0; }
+.score-mid  { background: rgba(239,159,39,0.16); color: #f0bf6b; }
+.score-low  { background: rgba(226,75,74,0.14); color: #f08c8b; }
+.score-none { background: var(--surface-3); color: var(--ink-4); }
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.status-complete  { background: rgba(0,212,160,0.14); color: #00d4a0; }
+.status-queued    { background: var(--surface-3); color: var(--ink-3); }
+.status-scanning  { background: rgba(133,183,235,0.16); color: #85b7eb; }
+.status-failed    { background: rgba(226,75,74,0.14); color: #f08c8b; }
+
+.open-btn {
+  display: inline-flex;
+  padding: 5px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  background: none;
+  transition: background 0.1s, border-color 0.1s;
+  white-space: nowrap;
+}
+.open-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--ink-4);
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kebab-wrap {
+  position: relative;
+}
+.kebab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 16px;
+  color: var(--ink-4);
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.kebab-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.kebab-menu {
+  position: fixed;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.45);
+  z-index: 200;
+  min-width: 150px;
+  padding: 4px 0;
+}
+.kebab-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 14px;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-3);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kebab-menu button:hover { background: var(--surface-2); color: var(--ink); }
+.kebab-menu hr { border: none; border-top: 1px solid var(--line); margin: 4px 0; }
+.kebab-delete { color: #f08c8b !important; }
+.kebab-delete:hover { background: rgba(226,75,74,0.14) !important; }
+
+.rename-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 300;
+}
+.rename-dialog {
+  background: var(--surface);
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.5);
+  width: 360px;
+  padding: 24px;
+}
+.rename-dialog h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 14px;
+}
+.rename-dialog input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  outline: none;
+  margin-bottom: 16px;
+}
+.rename-dialog input:focus { border-color: var(--accent); }
+.rename-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.btn-secondary {
+  padding: 7px 14px;
+  background: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.btn-secondary:hover { background: var(--surface-2); }
+.btn-primary-sm {
+  padding: 7px 14px;
+  background: var(--accent);
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.btn-primary-sm:hover { background: var(--accent-dark); }
+
+.empty-state {
+  padding: 56px 24px;
+  text-align: center;
+}
+.empty-state-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.empty-state-body {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin: 0;
+}
+
+.keys-form { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; padding:16px; border-bottom:1px solid var(--line); }
+.keys-form label { display:block; font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-4); margin-bottom:6px; }
+.keys-form input { width:260px; max-width:100%; padding:8px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; font-size:13px; }
+.btn { padding:8px 14px; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface-2); color:var(--ink); font:inherit; font-size:13px; font-weight:500; cursor:pointer; }
+.btn:hover { border-color:var(--ink-4); background:var(--surface-3); }
+.btn-primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
+.btn-primary:hover { background:var(--accent-dark); border-color:var(--accent-dark); }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.btn-danger { color:#f08c8b; }
+.keys-form input:focus-visible, .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.new-key { margin-bottom:20px; padding:16px; border:1px solid var(--accent); border-radius:8px; background:var(--surface); }
+.new-key h2 { margin:0 0 4px; font-size:15px; }
+.new-key p { margin:0 0 12px; font-size:13px; color:var(--ink-3); }
+.key-box { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.key-box code { flex:1 1 320px; min-width:0; padding:9px 10px; background:var(--bg); border:1px solid var(--line); border-radius:6px; font-family:var(--font-mono); font-size:12px; word-break:break-all; user-select:all; }
+.mcp-box { margin-top:14px; }
+.mcp-box pre { margin:8px 0 0; padding:10px; background:var(--bg); border:1px solid var(--line); border-radius:6px; font-family:var(--font-mono); font-size:12px; white-space:pre-wrap; word-break:break-all; user-select:all; }
+.err { color:#f08c8b; font-size:13px; padding:10px 16px 0; min-height:1em; }
+.keys-help { margin:20px 0 0; font-size:13px; color:var(--ink-3); }
+.keys-help a { color:var(--accent); }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <span class="sidebar-brand-name">evidenta11y</span>
+    <span class="sidebar-brand-sub">Accessibility Platform</span>
+  </div>
+  <nav class="sidebar-nav" aria-label="Primary">
+    <a class="nav-item" href="/app/">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/>
+        <rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/>
+        <rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/>
+        <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/>
+      </svg>
+      Dashboard
+    </a>
+    <a class="nav-item" href="/app/reports">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="1" y="3" width="14" height="1.5" rx="0.75" fill="currentColor"/>
+        <rect x="1" y="7.25" width="14" height="1.5" rx="0.75" fill="currentColor"/>
+        <rect x="1" y="11.5" width="14" height="1.5" rx="0.75" fill="currentColor"/>
+      </svg>
+      Reports
+    </a>
+    <a class="nav-item active" href="/app/keys" aria-current="page">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="5.5" cy="10.5" r="3" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M8 8l6-6M11 5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      API keys
+    </a>
+    <button class="nav-item nav-logout" id="logout-btn" type="button">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M10 8H3M6 5l-3 3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 3h4a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+      </svg>
+      Logout
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <a class="nav-item" href="/">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      evidenta11y.com
+    </a>
+  </div>
+</aside>
+<main class="main">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1>API keys</h1>
+      <p class="page-header-sub">Keys let tools like the Evidenta11y MCP server scan pages on your account</p>
+    </div>
+  </div>
+
+  <div id="new-key" class="new-key" hidden>
+    <h2>Your new key</h2>
+    <p>Copy it now. It is shown only once and can't be recovered. If you lose it, revoke it and create another.</p>
+    <div class="key-box">
+      <code id="new-key-value"></code>
+      <button class="btn" id="copy-btn" type="button">Copy</button>
+    </div>
+    <div class="mcp-box">
+      <p style="margin:0">Use it with Claude Code:</p>
+      <pre id="mcp-cmd"></pre>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <form class="keys-form" id="create-form">
+      <div>
+        <label for="key-label">Label</label>
+        <input id="key-label" maxlength="100" placeholder="e.g. Claude Code on my laptop" autocomplete="off" required />
+      </div>
+      <button class="btn btn-primary" id="create-btn" type="submit">Create key</button>
+    </form>
+    <div class="err" id="err" role="alert"></div>
+    <div id="keys-container"></div>
+  </div>
+  <p class="keys-help">Treat keys like passwords. Revoke any key you no longer use or that you think has leaked. You can have up to 10.</p>
+  <div class="sr-only" role="status" aria-live="polite" id="live"></div>
+</main>
+
+<script>
+const API = 'https://platform-production-ace5.up.railway.app';
+const session = localStorage.getItem('e11y_session');
+if (!session) window.location.replace('/app/login');
+
+document.getElementById('logout-btn').addEventListener('click', function() {
+  localStorage.removeItem('e11y_session');
+  window.location.replace('/app/login');
+});
+
+const $ = (id) => document.getElementById(id);
+const headers = { 'Authorization': 'Bearer ' + session, 'Content-Type': 'application/json' };
+
+function say(msg) { $('live').textContent = ''; setTimeout(() => { $('live').textContent = msg; }, 50); }
+function showError(msg) { $('err').textContent = msg || ''; }
+
+async function call(path, opts) {
+  let res;
+  try { res = await fetch(API + path, Object.assign({ headers }, opts)); }
+  catch (e) { throw new Error("Couldn't reach the server. Check your connection and try again."); }
+  if (res.status === 401) { localStorage.removeItem('e11y_session'); window.location.replace('/app/login'); throw new Error('Session expired.'); }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  return data;
+}
+
+function fmt(d) { return d ? new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Never'; }
+
+async function loadKeys() {
+  const box = $('keys-container');
+  try {
+    const { data } = await call('/v1/api-keys');
+    box.textContent = '';
+    if (!data.length) {
+      const d = document.createElement('div'); d.className = 'empty-state';
+      d.innerHTML = '<p class="empty-state-title">No API keys yet</p><p class="empty-state-body">Create one above to use the MCP server.</p>';
+      box.appendChild(d); return;
+    }
+    const table = document.createElement('table'); table.className = 'reports-table';
+    table.innerHTML = '<thead><tr><th scope="col">Label</th><th scope="col">Created</th><th scope="col">Last used</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>';
+    const tb = document.createElement('tbody');
+    for (const k of data) {
+      const tr = document.createElement('tr');
+      for (const v of [k.label, fmt(k.created_at), fmt(k.last_used_at)]) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }
+      const td = document.createElement('td'); td.style.textAlign = 'right';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-danger'; b.textContent = 'Revoke';
+      b.setAttribute('aria-label', 'Revoke key ' + k.label);
+      b.addEventListener('click', () => revoke(k, b));
+      td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
+    }
+    table.appendChild(tb); box.appendChild(table);
+  } catch (e) { box.textContent = ''; showError(e.message); }
+}
+
+async function revoke(k, btn) {
+  if (!confirm('Revoke "' + k.label + '"? Anything using this key will stop working immediately.')) return;
+  btn.disabled = true;
+  try { await call('/v1/api-keys/' + k.id, { method: 'DELETE' }); showError(''); say('Key revoked'); }
+  catch (e) { showError(e.message); }
+  loadKeys();
+}
+
+$('create-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const label = $('key-label').value.trim();
+  if (!label) return;
+  const btn = $('create-btn'); btn.disabled = true; showError('');
+  try {
+    const r = await call('/v1/api-keys', { method: 'POST', body: JSON.stringify({ label }) });
+    $('new-key-value').textContent = r.key;
+    $('mcp-cmd').textContent = 'claude mcp add evidenta11y -e EVIDENTA11Y_API_KEY=' + r.key + ' -- node /absolute/path/to/evidenta11y/services/mcp/dist/index.js';
+    $('new-key').hidden = false; $('copy-btn').textContent = 'Copy';
+    $('key-label').value = '';
+    say('Key created. Copy it now; it will not be shown again.');
+    $('new-key').scrollIntoView({ block: 'nearest' });
+    loadKeys();
+  } catch (e) { showError(e.message); }
+  btn.disabled = false;
+});
+
+$('copy-btn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('new-key-value').textContent); $('copy-btn').textContent = 'Copied'; say('Copied'); }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('new-key-value')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copy-btn').textContent = 'Press Ctrl/Cmd+C'; }
+});
+
+loadKeys();
+</script>
+</body>
+</html>
