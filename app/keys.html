@@ -501,6 +501,21 @@ body {
 .keys-help { margin:20px 0 0; font-size:13px; color:var(--ink-3); }
 .keys-help a { color:var(--accent); }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+.settings-tabs { display:flex; gap:4px; margin:0 0 20px; border-bottom:1px solid var(--line); }
+.settings-tabs a { padding:8px 14px; margin-bottom:-1px; color:var(--ink-3); text-decoration:none; font-size:13px; font-weight:500; border-bottom:2px solid transparent; }
+.settings-tabs a:hover { color:var(--ink); }
+.settings-tabs a[aria-current="page"] { color:var(--ink); border-bottom-color:var(--accent); }
+.settings-tabs a:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; border-radius:4px; }
+.field { padding:16px; border-bottom:1px solid var(--line); }
+.field:last-of-type { border-bottom:0; }
+.field label { display:block; font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-4); margin-bottom:6px; }
+.field input { width:320px; max-width:100%; padding:8px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; font-size:13px; }
+.field input[readonly] { color:var(--ink-3); background:var(--surface-2); }
+.field input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.field .hint { margin:6px 0 0; font-size:12px; color:var(--ink-3); }
+.form-actions { display:flex; align-items:center; gap:12px; padding:16px; border-top:1px solid var(--line); }
+.ok { color:var(--accent); font-size:13px; }
 </style>
 </head>
 <body>
@@ -527,20 +542,6 @@ body {
       </svg>
       Reports
     </a>
-    <a class="nav-item active" href="/app/keys" aria-current="page">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <circle cx="5.5" cy="10.5" r="3" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M8 8l6-6M11 5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-      </svg>
-      API keys
-    </a>
-    <button class="nav-item nav-logout" id="logout-btn" type="button">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M10 8H3M6 5l-3 3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M8 3h4a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
-      </svg>
-      Logout
-    </button>
   </nav>
   <div class="sidebar-footer">
     <a class="nav-item" href="/">
@@ -552,6 +553,10 @@ body {
   </div>
 </aside>
 <main class="main">
+  <nav class="settings-tabs" aria-label="Settings">
+    <a href="/app/settings">Profile</a>
+    <a href="/app/keys" aria-current="page">API keys</a>
+  </nav>
   <div class="page-header">
     <div class="page-header-left">
       <h1>API keys</h1>
@@ -592,10 +597,6 @@ const API = 'https://platform-production-ace5.up.railway.app';
 const session = localStorage.getItem('e11y_session');
 if (!session) window.location.replace('/app/login');
 
-document.getElementById('logout-btn').addEventListener('click', function() {
-  localStorage.removeItem('e11y_session');
-  window.location.replace('/app/login');
-});
 
 const $ = (id) => document.getElementById(id);
 const headers = { 'Authorization': 'Bearer ' + session, 'Content-Type': 'application/json' };
@@ -675,5 +676,6 @@ $('copy-btn').addEventListener('click', async () => {
 
 loadKeys();
 </script>
+<script src="/app/menu.js"></script>
 </body>
 </html>
